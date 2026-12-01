@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Roue des Probabilités | Мягкая математика</title>
+    <style>
+        :root {
+            --bg: #0a0f1c; --panel: #141e30; --text: #e2e8f0; --muted: #94a3b8;
+            --primary: #3b82f6; --accent: #f59e0b; --success: #10b981; --danger: #ef4444;
+            --border: #243b55; --vk: #0077FF;
+            --c1: #1e293b; --c2: #334155; --c3: #0f172a; --c4: #475569;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
+        
+        body { 
+            background-color: var(--bg); color: var(--text); 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; padding: 20px; position: relative; overflow-x: hidden;
+        }
+
+        /* ФОНОВЫЙ ВОДЯНОЙ ЗНАК */
+        .bg-watermark {
+            position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+            pointer-events: none; z-index: 0;
+            display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+            gap: 80px; opacity: 0.03; transform: rotate(-25deg);
+            font-size: 50px; font-weight: 900; color: #ffffff; text-transform: uppercase;
+            user-select: none;
+        }
+        .bg-watermark span { white-space: nowrap; }
+
+        /* БОКОВАЯ ПАНЕЛЬ */
+        .promo-side-panel {
+            position: fixed; left: 20px; top: 50%; transform: translateY(-50%);
+            background: rgba(20, 30, 48, 0.85); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 12px;
+            padding: 20px; max-width: 220px; z-index: 10;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-left: 4px solid var(--primary);
+        }
+        .promo-side-panel h4 { color: var(--text); margin-bottom: 5px; font-size: 16px; }
+        .promo-side-panel p { font-size: 13px; color: var(--muted); margin-bottom: 15px; line-height: 1.4; }
+        .vk-btn { display: block; text-align: center; padding: 10px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 13px; margin-bottom: 10px; transition: 0.2s; }
+        .vk-btn.group { background: transparent; border: 1px solid var(--vk); color: var(--vk); }
+        .vk-btn.group:hover { background: rgba(0, 119, 255, 0.1); }
+        .vk-btn.msg { background: var(--vk); color: white; border: 1px solid var(--vk); }
+        .vk-btn.msg:hover { background: #005bb5; }
+
+        @media (max-width: 1200px) { .promo-side-panel { display: none; } }
+
+        /* Основной интерфейс */
+        .app-container {
+            background-color: var(--panel); width: 100%; max-width: 1000px;
+            border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            border: 1px solid var(--border); overflow: hidden; position: relative; z-index: 2;
+            display: flex; flex-direction: column;
+        }
+        
+        header { background: rgba(10, 15, 28, 0.9); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .logo { font-weight: 800; font-size: 20px; letter-spacing: 1px; color: var(--text); }
+        .logo span { color: var(--accent); }
+        
+        .main-content { display: flex; flex-direction: row; }
+        @media (max-width: 850px) { .main-content { flex-direction: column; } }
+
+        /* Левая часть: Колесо */
+        .wheel-section { flex: 1; padding: 30px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid var(--border); position: relative; }
+        
+        .wheel-container { position: relative; width: 320px; height: 320px; margin-bottom: 30px; }
+        
+        .pointer {
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; border-left: 15px solid transparent;
+            border-right: 15px solid transparent; border-top: 25px solid var(--danger);
+            z-index: 10; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+        }
+
+        .wheel {
+            width: 100%; height: 100%; border-radius: 50%;
+            border: 8px solid var(--border); position: relative;
+            transition: transform 5s cubic-bezier(0.1, 0.8, 0.1, 1); /* Плавная остановка */
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 30px rgba(59,130,246,0.2);
+            /* conic-gradient будет задан через JS */
+        }
+
+        /* Текст внутри колеса */
+        .wheel-number {
+            position: absolute; top: 50%; left: 50%;
+            width: 20px; height: 20px;
+            margin: -10px 0 0 -10px; /* Центрирование */
+            font-weight: bold; font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            text-align: center;
+            line-height: 20px;
+        }
+
+        .spin-btn {
+            background: linear-gradient(135deg, var(--accent), var(--danger));
+            color: white; border: none; padding: 15px 40px; border-radius: 30px;
+            font-size: 18px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase; letter-spacing: 1px;
+            width: 80%;
+        }
+        .spin-btn:hover { transform: scale(1.05); box-shadow: 0 15px 25px rgba(239, 68, 68, 0.4); }
+        .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* Правая часть: Задача */
+        .problem-section { flex: 1.2; padding: 30px; display: flex; flex-direction: column; min-height: 450px;}
+        
+        .placeholder-text { color: var(--muted); text-align: center; margin-top: 150px; font-size: 18px; }
+        
+        #problem-view { display: none; height: 100%; flex-direction: column; }
+        
+        .problem-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .problem-type { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; background: rgba(59,130,246,0.2); color: var(--primary); padding: 5px 10px; border-radius: 20px; font-weight: bold; }
+        .problem-number { font-size: 24px; font-weight: 900; color: var(--border); }
+        
+        .problem-text { font-size: 17px; line-height: 1.6; margin-bottom: 20px; flex-grow: 1; }
+        .math { font-family: 'Times New Roman', serif; font-style: italic; font-size: 18px; color: var(--accent); }
+        
+        .show-solution-btn {
+            background: transparent; color: var(--success); border: 2px solid var(--success);
+            padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;
+            width: 100%; transition: 0.2s; margin-top: auto;
+        }
+        .show-solution-btn:hover { background: rgba(16, 185, 129, 0.1); }
+        
+        .solution-box {
+            display: none; background: #1e293b; border-left: 4px solid var(--success);
+            padding: 20px; border-radius: 8px; margin-top: 20px; animation: fadeIn 0.4s ease-out;
+            max-height: 250px; overflow-y: auto;
+        }
+        .solution-box h4 { color: var(--success); margin-bottom: 10px; }
+        .solution-box p { font-size: 15px; line-height: 1.6; color: #cbd5e1; margin-bottom: 10px; }
+        .solution-box .formula { background: var(--bg); padding: 10px; border-radius: 6px; text-align: center; font-family: monospace; font-size: 15px; color: var(--accent); margin: 10px 0; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Скроллбар для решений */
+        .solution-box::-webkit-scrollbar { width: 8px; }
+        .solution-box::-webkit-scrollbar-track { background: var(--bg); border-radius: 4px; }
+        .solution-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-watermark">
+        <span>Мягкая математика</span><span>Теория вероятностей</span><span>Мария Абрамова</span>
+        <span>Bitner</span><span>Baccalauréat</span><span>Мягкая математика</span>
+        <span>Распределения</span><span>Мария Абрамова</span><span>ЕГЭ / ОГЭ</span>
+    </div>
+
+    <div class="promo-side-panel">
+        <h4>Мария Абрамова</h4>
+        <p>Подготовка к ОГЭ, ЕГЭ и Baccalauréat в рамках методики «Мягкая математика».</p>
+        <a href="https://vk.com/smartskillsmaria" target="_blank" class="vk-btn group">Подписаться на группу</a>
+        <a href="https://vk.com/im/convo/-229273902?entrypoint=community_page&tab=all" target="_blank" class="vk-btn msg">Написать в VK</a>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">LA ROUE DES <span>PROBABILITÉS</span></div>
+            <div style="color: var(--muted); font-size: 14px;">Теория вероятностей & Распределения</div>
+        </header>
+
+        <div class="main-content">
+            <!-- Колесо -->
+            <div class="wheel-section">
+                <div class="wheel-container">
+                    <div class="pointer"></div>
+                    <div class="wheel" id="wheel">
+                        <!-- Текст генерируется JS -->
+                    </div>
+                </div>
+                <button class="spin-btn" id="spin-btn" onclick="spin()">Крутить колесо</button>
+            </div>
+
+            <!-- Экран задачи -->
+            <div class="problem-section">
+                <div class="placeholder-text" id="placeholder">
+                    Нажмите «Крутить колесо»,<br>чтобы получить случайную задачу<br>по теории вероятностей!
+                </div>
+                
+                <div id="problem-view">
+                    <div class="problem-header">
+                        <span class="problem-type" id="prob-type">Тип закона</span>
+                        <span class="problem-number" id="prob-num">Задача #</span>
+                    </div>
+                    <div class="problem-text" id="prob-text"></div>
+                    
+                    <button class="show-solution-btn" id="sol-btn" onclick="toggleSolution()">Показать решение</button>
+                    
+                    <div class="solution-box" id="sol-box">
+                        <h4>Corrigé (Решение):</h4>
+                        <div id="sol-text"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // БАЗА ЗАДАЧ (30 штук: Bitner + Распределения)
+    // ==========================================
+    const problems = [
+        {
+            type: "Combinatoire (Комбинаторика)",
+            text: "Сколько существует способов выбрать 3 студентов из 10 для участия в олимпиаде?",
+            solution: "<p>Порядок выбора не важен, поэтому используем формулу числа сочетаний.</p><div class='formula'>C(10, 3) = 10! / (3! × 7!) = (10 × 9 × 8) / (3 × 2 × 1) = 120</div><p>Ответ: <strong>120 способов</strong>.</p>"
+        },
+        {
+            type: "Probabilité Classique (Классическая)",
+            text: "В урне 4 белых и 6 чёрных шаров. Наугад вынимают один шар. Какова вероятность, что он белый?",
+            solution: "<p>Всего шаров: 4 + 6 = 10. Благоприятные исходы (белые): 4.</p><div class='formula'>P = 4 / 10 = 0.4</div><p>Ответ: <strong>0.4</strong> (или 40%).</p>"
+        },
+        {
+            type: "Probabilité Classique (Кости)",
+            text: "Бросают два игральных кубика. Какова вероятность, что сумма выпавших очков равна 7?",
+            solution: "<p>Всего исходов: 6 × 6 = 36.</p><p>Благоприятные исходы (сумма 7): (1,6), (2,5), (3,4), (4,3), (5,2), (6,1) — всего 6.</p><div class='formula'>P = 6 / 36 = 1 / 6</div><p>Ответ: <strong>1/6</strong> (≈ 0.1667).</p>"
+        },
+        {
+            type: "Probabilité Conditionnelle",
+            text: "Бросают игральный кубик. Известно, что выпало чётное число. Какова вероятность, что выпало 6?",
+            solution: "<p>Условная вероятность: P(A|B) = P(A ∩ B) / P(B).</p><p>Событие B: выпало чётное (2, 4, 6) — P(B) = 3/6 = 1/2.</p><p>Событие A ∩ B: выпало 6. Вероятность = 1/6.</p><div class='formula'>P(A|B) = (1/6) / (1/2) = 1/3</div><p>Ответ: <strong>1/3</strong>.</p>"
+        },
+        {
+            type: "Probabilités Totales (Полная вероятность)",
+            text: "На заводе 2 станка. Первый делает 60% деталей (брак 2%), второй — 40% (брак 5%). Какова вероятность, что случайная деталь бракованная?",
+            solution: "<p>Формула полной вероятности:</p><div class='formula'>P(B) = P(H1)×P(B|H1) + P(H2)×P(B|H2)</div><p>P(B) = 0.6 × 0.02 + 0.4 × 0.05 = 0.012 + 0.020 = 0.032.</p><p>Ответ: <strong>0.032</strong> (3.2%).</p>"
+        },
+        {
+            type: "Théorème de Bayes (Формула Байеса)",
+            text: "В условиях предыдущей задачи деталь оказалась бракованной. Какова вероятность, что её произвёл первый станок?",
+            solution: "<p>Используем формулу Байеса:</p><div class='formula'>P(H1|B) = [P(H1)×P(B|H1)] / P(B)</div><p>P(H1|B) = (0.6 × 0.02) / 0.032 = 0.012 / 0.032 = 12 / 32 = 3 / 8.</p><p>Ответ: <strong>3/8</strong> (или 0.375).</p>"
+        },
+        {
+            type: "Loi Binomiale (Биномиальное)",
+            text: "Монету бросают 5 раз. Какова вероятность, что орёл выпадет ровно 3 раза?",
+            solution: "<p>Схема Бернулли: n=5, p=0.5, k=3.</p><div class='formula'>P(X=3) = C(5,3) × (0.5)³ × (0.5)²</div><p>C(5,3) = 10. (0.5)⁵ = 1/32. P = 10/32 = <strong>5/16 = 0.3125</strong>.</p>"
+        },
+        {
+            type: "Loi Binomiale (Параметры)",
+            text: "Случайная величина X подчиняется биномиальному закону. Известно, что E(X) = 12, V(X) = 9. Найдите n и p.",
+            solution: "<p>E(X) = n×p = 12. V(X) = n×p×(1-p) = 9.</p><p>12×(1-p) = 9 => 1-p = 9/12 = 0.75 => p = 0.25.</p><p>n = 12 / 0.25 = 48.</p><p>Ответ: <strong>n = 48, p = 0.25</strong>.</p>"
+        },
+        {
+            type: "Loi de Poisson (Пуассона)",
+            text: "В колл-центр поступает в среднем 3 звонка в минуту. Используя распределение Пуассона, найдите вероятность получить ровно 2 звонка за минуту.",
+            solution: "<p>Формула Пуассона: P(X=k) = e^(-λ) × λ^k / k!.</p><p>λ = 3 (среднее), k = 2.</p><div class='formula'>P(X=2) = e^(-3) × 3² / 2! = 0.0498 × 9 / 2 ≈ 0.224</div><p>Ответ: <strong>≈ 0.224</strong> (22.4%).</p>"
+        },
+        {
+            type: "Loi de Poisson (Пуассона)",
+            text: "Сервер выдает в среднем 0.5 ошибки в час. Какова вероятность, что за час не будет ни одной ошибки?",
+            solution: "<p>λ = 0.5, k = 0.</p><div class='formula'>P(X=0) = e^(-0.5) × 0.5⁰ / 0! = e^(-0.5) ≈ 0.6065</div><p>Ответ: <strong>≈ 0.6065</strong> (60.65%).</p>"
+        },
+        {
+            type: "Loi Géométrique (Геометрическое)",
+            text: "Стрелок попадает в мишень с вероятностью p = 0.8. Он стреляет до первого попадания. Какова вероятность, что ему потребуется ровно 3 выстрела?",
+            solution: "<p>Геометрическое распределение: P(X=k) = (1-p)^(k-1) × p.</p><p>k = 3, p = 0.8, (1-p) = 0.2.</p><div class='formula'>P(X=3) = (0.2)² × 0.8 = 0.04 × 0.8 = 0.032</div><p>Ответ: <strong>0.032</strong>.</p>"
+        },
+        {
+            type: "Loi Géométrique (Геометрическое)",
+            text: "Игральный кубик бросают до первого выпадения шестёрки. Найдите вероятность того, что это произойдёт на 4-м броске.",
+            solution: "<p>p = 1/6 (успех), q = 5/6 (неудача). k = 4.</p><div class='formula'>P(X=4) = (5/6)³ × (1/6)</div><p>P = (125/216) × (1/6) = 125/1296 ≈ <strong>0.0965</strong>.</p>"
+        },
+        {
+            type: "Loi Hypergéométrique",
+            text: "В урне 5 красных и 5 синих шаров. Наугад вынимают 3 шара без возвращения. Какова вероятность, что ровно 2 из них красные?",
+            solution: "<p>Гипергеометрическое распределение: P(X=k) = [C(K,k) × C(N-K, n-k)] / C(N,n).</p><p>N=10 (всего), K=5 (красных), n=3 (вынимаем), k=2.</p><div class='formula'>P(X=2) = [C(5,2) × C(5,1)] / C(10,3)</div><p>C(5,2)=10, C(5,1)=5, C(10,3)=120.<br>P = (10 × 5) / 120 = 50 / 120 = <strong>5/12</strong> (≈ 0.4167).</p>"
+        },
+        {
+            type: "Loi Hypergéométrique",
+            text: "В партии из 20 деталей 3 бракованные. Наугад берут 4 детали. Какова вероятность, что среди них ровно 1 бракованная?",
+            solution: "<p>N=20, K=3 (брак), n=4, k=1.</p><div class='formula'>P(X=1) = [C(3,1) × C(17,3)] / C(20,4)</div><p>C(3,1)=3. C(17,3)=680. C(20,4)=4845.<br>P = (3 × 680) / 4845 = 2040 / 4845 ≈ <strong>0.421</strong>.</p>"
+        },
+        {
+            type: "Variable Aléatoire (Матожидание)",
+            text: "Случайная величина X задана таблицей: P(X=1)=0.2, P(X=2)=0.5, P(X=3)=0.3. Найдите E(X).",
+            solution: "<p>Формула матожидания: E(X) = Σ x_i × p_i.</p><div class='formula'>E(X) = 1×0.2 + 2×0.5 + 3×0.3 = 0.2 + 1.0 + 0.9 = 2.1</div><p>Ответ: <strong>2.1</strong>.</p>"
+        },
+        {
+            type: "Variable Aléatoire (Дисперсия)",
+            text: "Для случайной величины из предыдущей задачи найдите дисперсию V(X).",
+            solution: "<p>V(X) = E(X²) - (E(X))².</p><p>E(X²) = 1²×0.2 + 2²×0.5 + 3²×0.3 = 0.2 + 2.0 + 2.7 = 4.9.</p><div class='formula'>V(X) = 4.9 - (2.1)² = 4.9 - 4.41 = 0.49</div><p>Ответ: <strong>0.49</strong>.</p>"
+        },
+        {
+            type: "Loi Uniforme Continue",
+            text: "Автобус ходит строго по расписанию с интервалом в 10 минут. Вы приходите на остановку в случайный момент. Какова вероятность, что ждать придётся менее 3 минут?",
+            solution: "<p>Непрерывное равномерное распределение на отрезке [0; 10].</p><p>Длина благоприятного интервала = 3. Длина всего = 10.</p><div class='formula'>P(X < 3) = 3 / 10 = 0.3</div><p>Ответ: <strong>0.3</strong>.</p>"
+        },
+        {
+            type: "Loi Exponentielle",
+            text: "Среднее время безотказной работы прибора — 1000 часов (показательное распределение). Какова вероятность, что прибор откажет в первые 500 часов?",
+            solution: "<p>Показательное распределение: P(X < t) = 1 - e^(-λt).</p><p>λ = 1/1000 = 0.001. t = 500.</p><div class='formula'>P(X < 500) = 1 - e^(-0.001 × 500) = 1 - e^(-0.5) ≈ 1 - 0.6065 = 0.3935</div><p>Ответ: <strong>≈ 0.3935</strong>.</p>"
+        },
+        {
+            type: "Théorème de Chebyshev",
+            text: "Случайная величина X имеет матожидание E(X)=10 и дисперсию V(X)=4. Оцените сверху вероятность того, что X отклонится от среднего более чем на 3 (ε=3).",
+            solution: "<p>Неравенство Чебышёва: P(|X - E(X)| ≥ ε) ≤ V(X) / ε².</p><div class='formula'>P(|X - 10| ≥ 3) ≤ 4 / 3² = 4 / 9 ≈ 0.444</div><p>Ответ: вероятность не превышает <strong>4/9</strong>.</p>"
+        },
+        {
+            type: "Formule des Probabilités Totales",
+            text: "В первой урне 3 белых и 2 чёрных шара. Во второй — 1 белый и 4 чёрных. Из первой урны перекладывают один шар во вторую, затем из второй достают шар. Какова вероятность, что он белый?",
+            solution: "<p>Гипотезы: H1 (переложили белый, P=3/5), H2 (переложили чёрный, P=2/5).</p><p>Если H1: во второй 2 белых, 4 чёрных. P(Б|H1) = 2/6 = 1/3.</p><p>Если H2: во второй 1 белый, 5 чёрных. P(Б|H2) = 1/6.</p><div class='formula'>P(Б) = (3/5)×(1/3) + (2/5)×(1/6) = 1/5 + 2/30 = 4/15</div><p>Ответ: <strong>4/15</strong>.</p>"
+        },
+        {
+            type: "Indépendance",
+            text: "P(A) = 0.4, P(B) = 0.5. События независимы. Найдите вероятность того, что произойдут оба события.",
+            solution: "<p>Для независимых событий:</p><div class='formula'>P(A ∩ B) = P(A) × P(B) = 0.4 × 0.5 = 0.2</div><p>Ответ: <strong>0.2</strong>.</p>"
+        },
+        {
+            type: "Événements Incompatibles",
+            text: "Вероятность дождя — 0.3, снега — 0.1. События несовместны. Какова вероятность, что будет дождь ИЛИ снег?",
+            solution: "<p>Для несовместных событий:</p><div class='formula'>P(A ∪ B) = P(A) + P(B) = 0.3 + 0.1 = 0.4</div><p>Ответ: <strong>0.4</strong>.</p>"
+        },
+        {
+            type: "Combinatoire (Перестановки)",
+            text: "Сколько различных перестановок можно составить из букв слова «МАТЕМАТИКА»?",
+            solution: "<p>В слове 10 букв: М — 2, А — 3, Т — 2, Е — 1, И — 1, К — 1.</p><div class='formula'>N = 10! / (2! × 3! × 2! × 1! × 1! × 1!)</div><p>N = 3628800 / (2 × 6 × 2) = 3628800 / 24 = 151200.</p><p>Ответ: <strong>151 200</strong>.</p>"
+        },
+        {
+            type: "Loi Binomiale (Хотя бы один)",
+            text: "Игральный кубик бросают 4 раза. Найдите вероятность того, что шестёрка выпадет хотя бы один раз.",
+            solution: "<p>Проще найти вероятность противоположного события (ни одной шестёрки).</p><p>P(не 6) = 5/6. За 4 броска: (5/6)⁴.</p><div class='formula'>P(хотя бы одна 6) = 1 - (5/6)⁴ = 1 - 625/1296 = 671/1296 ≈ 0.5177</div><p>Ответ: <strong>≈ 0.5177</strong>.</p>"
+        },
+        {
+            type: "Espérance Mathématique (Лотерея)",
+            text: "Билет лотереи стоит 100 руб. Приз 5000 руб. выпадает с вероятностью 0.01. В остальных случаях приза нет. Найдите матожидание чистого выигрыша.",
+            solution: "<p>Чистый выигрыш: 5000 - 100 = 4900 (с вер. 0.01), и 0 - 100 = -100 (с вер. 0.99).</p><div class='formula'>E = 4900×0.01 + (-100)×0.99 = 49 - 99 = -50</div><p>Ответ: <strong>-50 руб.</strong> (в среднем игрок теряет 50 руб.).</p>"
+        },
+        {
+            type: "Variable Aléatoire (Линейность)",
+            text: "E(X) = 5. Найдите E(3X - 2).",
+            solution: "<p>Свойство линейности матожидания:</p><div class='formula'>E(aX + b) = a×E(X) + b</div><p>E(3X - 2) = 3×5 - 2 = 15 - 2 = 13.</p><p>Ответ: <strong>13</strong>.</p>"
+        },
+        {
+            type: "Loi Binomiale (Приближение Пуассона)",
+            text: "Вероятность редкого события p = 0.002. Делается n = 1000 испытаний. Используя приближение Пуассона (λ = np), найдите вероятность ровно 1 успеха.",
+            solution: "<p>λ = np = 1000 × 0.002 = 2.</p><p>Формула Пуассона для k=1:</p><div class='formula'>P(X=1) = e^(-2) × 2¹ / 1! ≈ 0.1353 × 2 = 0.2706</div><p>Ответ: <strong>≈ 0.2706</strong>.</p>"
+        },
+        {
+            type: "Probabilité Conditionnelle (Карты)",
+            text: "Из колоды в 52 карты вытянули одну карту. Известно, что она красной масти. Какова вероятность, что это туз?",
+            solution: "<p>Красных карт: 26. Красных тузов: 2 (бубновый и червовый).</p><div class='formula'>P(Туз | Красная) = 2 / 26 = 1 / 13</div><p>Ответ: <strong>1/13</strong>.</p>"
+        },
+        {
+            type: "Formule de l'Union (Сложение)",
+            text: "P(A) = 0.5, P(B) = 0.6, P(A ∩ B) = 0.3. Найдите P(A ∪ B).",
+            solution: "<p>Формула включений-исключений:</p><div class='formula'>P(A ∪ B) = P(A) + P(B) - P(A ∩ B)</div><p>P(A ∪ B) = 0.5 + 0.6 - 0.3 = 0.8.</p><p>Ответ: <strong>0.8</strong>.</p>"
+        }
+    ];
+
+    // ==========================================
+    // ЛОГИКА КОЛЕСА ФОРТУНЫ
+    // ==========================================
+    const wheel = document.getElementById('wheel');
+    const spinBtn = document.getElementById('spin-btn');
+    const probView = document.getElementById('problem-view');
+    const placeholder = document.getElementById('placeholder');
+    let currentRotation = 0;
+    let isSpinning = false;
+    
+    const numProblems = problems.length;
+    const angleStep = 360 / numProblems;
+    const colors = ['#1e293b', '#334155', '#0f172a', '#475569'];
+
+    // 1. Генерация градиента и чисел на колесе
+    function initWheel() {
+        let gradientStr = 'conic-gradient(';
+        
+        for (let i = 0; i < numProblems; i++) {
+            let start = i * angleStep;
+            let end = (i + 1) * angleStep;
+            let color = colors[i % colors.length];
+            gradientStr += `${color} ${start}deg ${end}deg${i < numProblems - 1 ? ',' : ''}`;
+            
+            // Добавление чисел
+            let numSpan = document.createElement('div');
+            numSpan.className = 'wheel-number';
+            numSpan.innerText = i + 1;
+            // Поворачиваем число на угол сектора и сдвигаем к краю
+            let angle = i * angleStep + angleStep / 2;
+            numSpan.style.transform = `rotate(${angle}deg) translateY(-130px) rotate(-${angle}deg)`;
+            wheel.appendChild(numSpan);
+        }
+        
+        gradientStr += ')';
+        wheel.style.background = gradientStr;
+    }
+
+    // 2. Вращение
+    function spin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        spinBtn.disabled = true;
+        placeholder.style.display = 'none';
+        probView.style.display = 'none';
+
+        // Выбор случайной задачи
+        const targetIndex = Math.floor(Math.random() * numProblems);
+        
+        // Вычисление угла для остановки
+        // Центр нужного сектора находится на угле: targetIndex * angleStep + angleStep / 2
+        // Чтобы он оказался сверху (0 градусов), нужно повернуть колесо на 360 - этот угол.
+        const targetAngle = 360 - (targetIndex * angleStep + angleStep / 2);
+        
+        // Текущий остаток от деления на 360
+        const currentMod = currentRotation % 360;
+        
+        // Вычисляем дельту, чтобы достичь нужного угла
+        let delta = targetAngle - currentMod;
+        if (delta < 0) delta += 360;
+        
+        // Добавляем случайное смещение в пределах ±3 градусов (чтобы не всегда падало ровно в центр)
+        const randomOffset = (Math.random() * 6) - 3;
+        
+        // Добавляем 5 полных оборотов для эффекта
+        currentRotation += (360 * 5) + delta + randomOffset;
+        
+        wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+        // Ждем окончания анимации (5 секунд согласно CSS transition)
+        setTimeout(() => {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            displayProblem(targetIndex);
+        }, 5100);
+    }
+
+    // 3. Отображение задачи
+    function displayProblem(index) {
+        const p = problems[index];
+        
+        document.getElementById('prob-type').innerText = p.type;
+        document.getElementById('prob-num').innerText = `Задача #${index + 1}`;
+        document.getElementById('prob-text').innerHTML = p.text;
+        document.getElementById('sol-text').innerHTML = p.solution;
+        
+        document.getElementById('sol-box').style.display = 'none';
+        document.getElementById('sol-btn').style.display = 'block';
+        document.getElementById('sol-btn').innerText = 'Показать решение';
+        document.getElementById('sol-btn').style.color = 'var(--success)';
+        document.getElementById('sol-btn').style.borderColor = 'var(--success)';
+        
+        probView.style.display = 'flex';
+    }
+
+    function toggleSolution() {
+        const box = document.getElementById('sol-box');
+        const btn = document.getElementById('sol-btn');
+        
+        if (box.style.display === 'none' || box.style.display === '') {
+            box.style.display = 'block';
+            btn.innerText = 'Скрыть решение';
+            btn.style.color = 'var(--muted)';
+            btn.style.borderColor = 'var(--muted)';
+        } else {
+            box.style.display = 'none';
+            btn.innerText = 'Показать решение';
+            btn.style.color = 'var(--success)';
+            btn.style.borderColor = 'var(--success)';
+        }
+    }
+
+    // Инициализация при загрузке
+    initWheel();
+
+</script>
+</body>
+</html>
